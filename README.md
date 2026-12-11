@@ -31,6 +31,19 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 Press **⌃⌥P** in any app: a small box pops up, type one line, Enter. It lands in Pond's inbox. "call Dana tom" even gets tomorrow's date.
 Inside Pond it's **⌘K**. Both are set up for you at install.
 
+### Type the date, skip the date picker
+
+Write the date the way you'd say it, anywhere in a title: when capturing, in the inbox, or when you edit a task. Pond spots it, highlights it and turns it into a due date.
+
+<img src="docs/typed-date-capture.png" width="480" alt="Typing 'Call Dana about the Q1 plan tom' highlights 'tom' and shows a Tomorrow chip">
+
+It stays with the item, so `/pond dump` keeps the date when it makes the task:
+
+<img src="docs/typed-date-inbox.png" width="560" alt="The inbox shows the item with a Tomorrow chip">
+
+Words it knows: `tod` `tom` · `mon` to `sun` · `next week` `weekend` `end of week` · `end of month` `next month` · `in 3 days` `in 2 weeks` · `25 dec` `dec 25` · `in january`.
+Meant the word, not a date? Click the highlight to keep it as text. The × on the chip removes the date.
+
 ## Two ways to use it
 
 **Chat first.** Talk to Claude. "Remind me to call Dana tomorrow", "I finished the deck", a full brain dump. Claude puts it in Pond, and Pond shows the plan.

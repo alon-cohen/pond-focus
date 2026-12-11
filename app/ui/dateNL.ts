@@ -1,5 +1,5 @@
 // Dates typed in a title, Todoist style: "call Dana tom", "pay rent next week", "in 3 days".
-// Ported from the old PM Studio parser. Week starts Sunday. Last date in the text wins.
+// Week starts Sunday. Last date in the text wins.
 
 export type DateHit = { due: string; index: number; length: number; text: string };
 
