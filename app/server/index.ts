@@ -29,6 +29,8 @@ const server = Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
     const p = url.pathname;
+    // Answer only to this Mac's own address. Stops DNS rebinding: a website that points its own name at 127.0.0.1.
+    if (!new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]).has(req.headers.get("host") ?? "")) return bad("Refused.", 403);
     // Only this page may write: other websites can't post to it from the browser.
     if (req.method !== "GET") {
       const origin = req.headers.get("origin");

@@ -5,7 +5,8 @@
 A calm focus app for your whole life (work, home, money) that Claude fills for you.
 Each day you get **up to 3 frogs**: the things that make today a win, each with its next step already prepared.
 
-Local only. Your tasks are plain Markdown files on your Mac. Nothing leaves it.
+Stored on your Mac. Your tasks are plain Markdown files there, and the app talks to no server.
+Claude reads them when you ask it to, so that part goes through Anthropic like any Claude chat. With the WhatsApp extra, so do the chats you allow.
 
 ## Install
 
