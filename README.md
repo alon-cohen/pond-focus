@@ -30,14 +30,14 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 
 **Chat first.** Talk to Claude. "Remind me to call Dana tomorrow", "I finished the deck", a full brain dump. Claude puts it in Pond, and Pond shows the plan.
 
-**App first.** Live in Pond. Capture with ⌘K, tick frogs, drag tasks. Run `/pond dump` once a day to sort the inbox.
+**App first.** Live in Pond. Capture with ⌘K, tick frogs, drag tasks. Run `/pond dump` at the end of the day to empty your head and the inbox.
 
 Most people end up doing both.
 
 ## The three commands
 
 - `/pond start`: every morning, under 5 minutes. Picks your frogs, prepares each one (a draft, the steps), and warns you about anything that may slip.
-- `/pond dump`: sorts the inbox into tasks.
+- `/pond dump`: a brain dump. After a meeting, at the end of the day, whenever your head is full: type or dictate everything, messy and unsorted. Claude turns it into tasks in the right areas, catches promises and deadlines, and sorts whatever waits in the inbox too.
 - `/pond weekly`: once a week. Keep or drop old tasks, pick this week's Rocks.
 
 Pond starts with sample tasks. Today's 3 frogs are a short tutorial. Drop the samples in your first `/pond weekly`.

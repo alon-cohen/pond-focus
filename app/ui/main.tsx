@@ -475,7 +475,7 @@ function Inbox({ reload: reloadToday }: { reload: () => void }) {
   };
   const add = async (clean: string, due?: string) => {
     if (!clean) return;
-    try { await api("/api/inbox", { body: { text: clean, due } }); setText(""); toast(due ? `In the inbox, due ${dueLabel(due)}.` : "In the inbox. /pond dump sorts it."); reload(); reloadToday(); }
+    try { await api("/api/inbox", { body: { text: clean, due } }); setText(""); toast(due ? `In the inbox, due ${dueLabel(due)}.` : "In the inbox. /pond dump sorts it with your brain dump."); reload(); reloadToday(); }
     catch (e) { toast((e as Error).message, true); }
   };
   useEffect(() => { document.getElementById("cap")?.focus(); }, []);

@@ -61,4 +61,4 @@ Pond is ready: http://127.0.0.1:4800
 Start with today's 3 frogs. They teach you the app.
 Every morning: /pond start · Brain dump: /pond dump · Once a week: /pond weekly
 ```
-Then one line on their usage style from step 2: chat first ("tell me anything, I'll put it in Pond") or app first ("capture with ⌘K, sort with /pond dump once a day").
+Then one line on their usage style from step 2: chat first ("tell me anything, I'll put it in Pond") or app first ("capture with ⌘K, empty your head with /pond dump at the end of the day").

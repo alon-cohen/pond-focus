@@ -51,9 +51,9 @@ const tasks: T[] = [
   { id: 2, title: "Capture a thought with ⌘K", area: "life", rock: "R1",
     stands: "The inbox is for anything on your mind. Sort it later, with Claude.",
     prep: "1. Press ⌘K anywhere in Pond.\n2. Type: call mom tom\n3. Press Enter. \"tom\" became tomorrow, and it's in the Inbox tab." },
-  { id: 3, title: "Ask Claude to /pond dump the inbox", area: "life", rock: "R1",
-    stands: "Claude turns inbox items into tasks with an area, and asks only when unsure.",
-    prep: "In Claude Code, in this folder, type: /pond dump\nThen look at the All tab. Your ⌘K item is a task now." },
+  { id: 3, title: "Empty your head with /pond dump", area: "life", rock: "R1",
+    stands: "A brain dump: type everything on your mind, messy. Claude turns it into tasks, and sorts the inbox too.",
+    prep: "1. In Claude Code, in this folder, type: /pond dump\n2. Dump 3 things on your mind, in one messy message.\n3. Look at the All tab. They are tasks now, and so is your ⌘K item." },
   // Tutorial: on the All page.
   { id: 4, title: "Drag this task into another area on the All page", area: "life", rock: "R1",
     stands: "Drag to reorder inside an area, or drop it on another area." },
@@ -109,7 +109,7 @@ for (const [slug, what, dest] of items)
 writeFileSync(join(inbox, "README.md"), `# Inbox
 
 Anything captured and not sorted yet: one file per item (⌘K in Pond, the quick capture shortcut, or Claude).
-/pond dump turns each item into a task and moves the file to _filed/.
+/pond dump (the brain dump) turns each item into a task and moves the file to _filed/.
 `);
 
 if (history) {
