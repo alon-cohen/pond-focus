@@ -1,0 +1,49 @@
+<p align="center"><img src="pond-logo.svg" width="72" alt=""></p>
+
+# Pond
+
+A calm focus app for your whole life (work, home, money) that Claude fills for you.
+Each day you get **up to 3 frogs**: the things that make today a win, each with its next step already prepared.
+
+Local only. Your tasks are plain Markdown files on your Mac. Nothing leaves it.
+
+## Install
+
+You need a Mac and [Claude Code](https://claude.com/claude-code).
+
+```bash
+git clone https://github.com/alon-cohen/pond-focus.git && cd pond-focus && claude
+```
+
+Say hi. Claude installs everything, asks a few quick questions and opens Pond at http://127.0.0.1:4800.
+
+## How it works
+
+| Layer | What | Who picks |
+|---|---|---|
+| Inbox | Anything you captured, not sorted yet | You: ⌘K in Pond, a shortcut, or just tell Claude |
+| Tasks | Every open task, each in one area (Work, Life, Finance...) | Claude sorts the inbox into them |
+| Rocks | 3 to 5 outcomes for this week | You, with Claude, in `/pond weekly` |
+| Frogs | Up to 3 for today, mostly serving the Rocks | You, with Claude, in `/pond start` |
+
+## Two ways to use it
+
+**Chat first.** Talk to Claude. "Remind me to call Dana tomorrow", "I finished the deck", a full brain dump. Claude puts it in Pond, and Pond shows the plan.
+
+**App first.** Live in Pond. Capture with ⌘K, tick frogs, drag tasks. Run `/pond dump` once a day to sort the inbox.
+
+Most people end up doing both.
+
+## The three commands
+
+- `/pond start`: every morning, under 5 minutes. Picks your frogs, prepares each one (a draft, the steps), and warns you about anything that may slip.
+- `/pond dump`: sorts the inbox into tasks.
+- `/pond weekly`: once a week. Keep or drop old tasks, pick this week's Rocks.
+
+Pond starts with sample tasks. Today's 3 frogs are a short tutorial. Drop the samples in your first `/pond weekly`.
+
+## Extras (asked at install)
+
+- Run Pond at login, a global quick-capture shortcut, Pond in the Dock: `app/mac/install.sh`
+- WhatsApp reader (read only): offers tasks from what people ask you. `extras/whatsapp/install.sh`
+- Calendar: if Claude has a calendar connector, `/pond start` uses it.

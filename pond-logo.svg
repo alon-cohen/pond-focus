@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <defs>
+    <clipPath id="clip"><rect width="100" height="100" rx="23"/></clipPath>
+    <radialGradient id="oliveC" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#6F9A63"/><stop offset=".65" stop-color="#4C7A45"/><stop offset="1" stop-color="#3D6638"/></radialGradient>
+    <filter id="wobble"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="100" height="100" fill="#EFF1E8"/>
+    <g filter="url(#wobble)">
+      <path d="M50 50Q60 38 64.08 23.51A30 30 0 1 1 52.09 20.07Q50 37 50 50Z" fill="url(#oliveC)" stroke="#3D6638" stroke-width="1.3" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
