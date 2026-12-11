@@ -22,7 +22,7 @@ Claude runs this, start to end, the first time Pond is opened. The user should f
 
 - **Tasks somewhere else?** (multi-select): None / Todoist / Apple Reminders / Notion or a doc. "Other" for the rest.
 - **A folder or repo about your life or work I should read for context?** No / Yes (they type the path in "Other").
-- **Extras** (multi-select, Mac only): Run Pond at login (recommended) / Quick capture shortcut / Pond in the Dock / WhatsApp reader.
+- **Extras** (multi-select, Mac only): Run Pond at login (recommended) / ⌃⌥P capture from any app (recommended) / Pond in the Dock / WhatsApp reader.
 
 ## 4. Do it (no questions unless needed)
 
@@ -36,7 +36,7 @@ Claude runs this, start to end, the first time Pond is opened. The user should f
 
 **Context folder:** read it (README, CLAUDE.md, top-level notes; not every file). Write 3 to 8 plain lines in `data/profile.md` under `## Context`: what they are working on, who matters, what is in flight. No private numbers. If it shows open loops, offer up to 5 as tasks in one multi-select picker.
 
-**Extras:** `app/mac/install.sh login capture app` with the ones picked (login also replaces the background server from step 1). WhatsApp: `extras/whatsapp/install.sh`, then give its 2 manual steps in 2 lines. Shortcut: one line on where to set the key (the script prints it).
+**Extras:** `app/mac/install.sh login capture app` with the ones picked (login also replaces the background server from step 1). WhatsApp: `extras/whatsapp/install.sh`, then give its 2 manual steps in 2 lines. Shortcut: the script sets ⌃⌥P itself. Say "Try ⌃⌥P now, from any app." If it does nothing, the user may need to log out and in once.
 
 **Profile:** write `data/profile.md`:
 ```markdown
@@ -61,4 +61,4 @@ Pond is ready: http://127.0.0.1:4800
 Start with today's 3 frogs. They teach you the app.
 Every morning: /pond start · Brain dump: /pond dump · Once a week: /pond weekly
 ```
-Then one line on their usage style from step 2: chat first ("tell me anything, I'll put it in Pond") or app first ("capture with ⌘K, empty your head with /pond dump at the end of the day").
+Then one line on their usage style from step 2: chat first ("tell me anything, I'll put it in Pond") or app first ("capture with ⌃⌥P from anywhere or ⌘K in Pond, empty your head with /pond dump at the end of the day").

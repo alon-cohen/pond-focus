@@ -21,16 +21,21 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 
 | Layer | What | Who picks |
 |---|---|---|
-| Inbox | Anything you captured, not sorted yet | You: ⌘K in Pond, a shortcut, or just tell Claude |
+| Inbox | Anything you captured, not sorted yet | You: ⌃⌥P from any app, ⌘K in Pond, or just tell Claude |
 | Tasks | Every open task, each in one area (Work, Life, Finance...) | Claude sorts the inbox into them |
 | Rocks | 3 to 5 outcomes for this week | You, with Claude, in `/pond weekly` |
 | Frogs | Up to 3 for today, mostly serving the Rocks | You, with Claude, in `/pond start` |
+
+## Capture anything, from anywhere
+
+Press **⌃⌥P** in any app: a small box pops up, type one line, Enter. It lands in Pond's inbox. "call Dana tom" even gets tomorrow's date.
+Inside Pond it's **⌘K**. Both are set up for you at install.
 
 ## Two ways to use it
 
 **Chat first.** Talk to Claude. "Remind me to call Dana tomorrow", "I finished the deck", a full brain dump. Claude puts it in Pond, and Pond shows the plan.
 
-**App first.** Live in Pond. Capture with ⌘K, tick frogs, drag tasks. Run `/pond dump` at the end of the day to empty your head and the inbox.
+**App first.** Live in Pond. Capture with ⌃⌥P from any app on your Mac (or ⌘K inside Pond), tick frogs, drag tasks. Run `/pond dump` at the end of the day to empty your head and the inbox.
 
 Most people end up doing both.
 
@@ -44,6 +49,6 @@ Pond starts with sample tasks. Today's 3 frogs are a short tutorial. Drop the sa
 
 ## Extras (asked at install)
 
-- Run Pond at login, a global quick-capture shortcut, Pond in the Dock: `app/mac/install.sh`
+- Run Pond at login, ⌃⌥P capture from any app, Pond in the Dock: `app/mac/install.sh`
 - WhatsApp reader (read only): offers tasks from what people ask you. `extras/whatsapp/install.sh`
 - Calendar: if Claude has a calendar connector, `/pond start` uses it.
