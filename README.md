@@ -1,6 +1,6 @@
-<p align="center"><img src="pond-logo.svg" width="72" alt=""></p>
-
 # Pond
+
+<img src="docs/hero.jpg" alt="Pond: today's frogs, this week's Rocks and the calendar, in light and dark">
 
 A calm focus app for your whole life (work, home, money) that Claude fills for you.
 Each day you get **up to 3 frogs**: the things that make today a win, each with its next step already prepared.
@@ -25,6 +25,21 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 | Tasks | Every open task, each in one area (Work, Life, Finance...) | Claude sorts the inbox into them |
 | Rocks | 3 to 5 outcomes for this week | You, with Claude, in `/pond weekly` |
 | Frogs | Up to 3 for today, mostly serving the Rocks | You, with Claude, in `/pond start` |
+
+<img src="docs/all.jpg" alt="The All page: tasks grouped by area, with the frog days grid">
+
+## Frog days: a streak that forgives
+
+A day counts when at least one frog is done. Not all three. One.
+
+<img src="docs/frog-row.png" width="360" alt="This week's frog row: a lily on each day with a frog done">
+
+The row at the top of Today shows this week. Each day with a frog done gets a lily.
+On the All page, **Frog days** shows the last weeks, GitHub style: one frog makes a day count, more frogs make it deeper green.
+
+<img src="docs/grid-card.png" width="420" alt="The frog days grid">
+
+Days off and time away stay grey. They never break the chain, and Pond never nags you about a missed day. The point is to come back tomorrow, not to feel bad about yesterday.
 
 ## Capture anything, from anywhere
 
