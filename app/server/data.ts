@@ -22,8 +22,9 @@ export const paths = (dataDir: string, inboxDir: string) => ({ dataDir, inboxDir
 export const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const parseIso = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+/** The week starts Sunday, so a Sunday counts as the ISO week that follows it. */
 export function isoWeek(d: Date): string {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + (d.getDay() === 0 ? 1 : 0)));
   const day = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - day);
   const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
