@@ -33,7 +33,7 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 
 A day counts when at least one frog is done. Not all three. One.
 
-<img src="docs/frog-row.png" width="360" alt="This week's frog row: a lily on each day with a frog done">
+<img src="docs/frog-row.png" width="360" alt="This week's frog row: a lily on each day with a frog done, and the streak under it">
 
 The row at the top of Today shows this week. Each day with a frog done gets a lily. Under it, your streak: frog days in a row.
 Closing a frog gets a small burst of petals. The first frog of the day wins the day, and the last one rains petals over the screen.
@@ -60,6 +60,12 @@ It stays with the item, so `/pond dump` keeps the date when it makes the task:
 
 Words it knows: `tod` `tom` · `mon` to `sun` · `next week` `weekend` `end of week` · `end of month` `next month` · `in 3 days` `in 2 weeks` · `25 dec` `dec 25` · `in january`.
 Meant the word, not a date? Click the highlight to keep it as text. The × on the chip removes the date.
+
+## Find any task
+
+Press **⌘F**. Type a few words: Pond searches every task, open or done, including the notes and the prepared drafts. Enter opens it.
+
+<img src="docs/search.png" width="560" alt="Search: typing 'dana' finds 'Send the Q1 plan draft to Dana'">
 
 ## Two ways to use it
 
