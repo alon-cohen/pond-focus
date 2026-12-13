@@ -70,6 +70,17 @@ test("frog day appears when a frog is done that day", () => {
   expect(buildToday(data, inbox, NOW).frogWeek.find(d => d.today)!.won).toBe(true);
 });
 
+test("streak: frog days in a row, weekends skip", () => {
+  expect(buildToday(data, inbox, NOW).streak).toBe(1);             // Wed won, Tue missed
+  D.setDone(data, "T-2026-0003", false, "2026-12-09");
+  expect(buildToday(data, inbox, NOW).streak).toBe(0);             // today not won yet, Tue missed
+  const thu = new Date(2026, 11, 10, 9, 0);
+  D.setDone(data, "T-2026-0003", true, "2026-12-09");
+  expect(buildToday(data, inbox, thu).streak).toBe(1);             // Thu not won yet: runs to Wed
+  const sun = new Date(2026, 11, 13, 9, 0);
+  expect(buildToday(data, inbox, sun).streak).toBe(0);             // Thu missed, Fri and Sat skip
+});
+
 test("notes append under ## Notes", () => {
   D.addNote(data, "T-2026-0005", "Called the hotline,\n no answer", "2026-12-09");
   D.addNote(data, "T-2026-0005", "Try again Sunday", "2026-12-09");

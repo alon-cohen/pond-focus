@@ -45,6 +45,7 @@ export function buildToday(dataDir: string, inboxDir: string, now: Date) {
 
   return {
     today,
+    streak: frogStreak(dataDir, now, byId),
     nowTime: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`,
     weekday: now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
     areas,
@@ -57,6 +58,19 @@ export function buildToday(dataDir: string, inboxDir: string, now: Date) {
     openCount: tasks.filter(t => t.status === "open").length,
     inboxCount: D.readInbox(inboxDir).length,
   };
+}
+
+/** Frog days in a row, back from today. Today counts once it is won; until then the streak runs to yesterday.
+ *  A weekend day (Fri, Sat) without a frog skips; a weekend frog day counts. */
+export function frogStreak(dataDir: string, now: Date, byId: Map<string, D.Task>): number {
+  const d = new Date(now);
+  if (!D.frogDay(dataDir, D.iso(d), byId)) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (let i = 0; i < 400; i++, d.setDate(d.getDate() - 1)) {
+    if (D.frogDay(dataDir, D.iso(d), byId)) n++;
+    else if (d.getDay() !== 5 && d.getDay() !== 6) break;
+  }
+  return n;
 }
 
 export function buildAll(dataDir: string, now = new Date()) {

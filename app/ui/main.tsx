@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { findDate, stripDate, dueLabel, ignoreKey, shiftIgnored, type DateHit } from "./dateNL";
 
@@ -206,8 +206,45 @@ type TodayData = {
   frogs: Task[]; calendar: { start: string; end: string; type: "meeting" | "task" | "focus"; title: string }[];
   waiting: { id: string; who: string; by?: string; title: string }[];
   frogWeek: { date: string; label: string; won: boolean; today: boolean; weekend: boolean; future: boolean }[];
-  openCount: number; inboxCount: number;
+  openCount: number; inboxCount: number; streak: number;
 };
+
+// ---------- celebration ----------
+type Cheer = { kind: "frog" | "day" | "all"; left: number; streak: number; x: number; y: number; key: number };
+const inARow = (n: number) => n > 1 ? `${n} frog days in a row.` : "The day counts.";
+const CHEER_TEXT = {
+  frog: (c: Cheer) => ["Frog down.", `${c.left} to go.`],
+  day: (c: Cheer) => ["Frog day won.", inARow(c.streak)],
+  all: (c: Cheer) => ["All frogs done.", `${c.streak > 1 ? `${c.streak} frog days in a row. ` : ""}The rest of the day is yours.`],
+};
+const PETALS = ["var(--bloom-core)", "var(--pad)", "var(--pad-2)", "#F4A7B9", "#FFFFFF", "var(--olive)"];
+/** Petals burst from the lily pad; a frog day adds more, all frogs done rains them over the screen. Click to dismiss. */
+function Celebrate({ c, onDone }: { c: Cheer; onDone: () => void }) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const petals = useMemo(() => {
+    if (calm) return [];
+    const r = (a: number, b: number) => a + Math.random() * (b - a);
+    const burst = Array.from({ length: c.kind === "frog" ? 18 : 34 }, (_, i) => {
+      const ang = r(0, Math.PI * 2), dist = r(60, c.kind === "frog" ? 150 : 230);
+      return { i, x: c.x, y: c.y, ux: Math.cos(ang) * dist, uy: Math.sin(ang) * dist - 60, dx: Math.cos(ang) * dist * 1.25, dy: r(120, 320), t: r(1.1, 1.8), d: 0, rot: r(-540, 540), col: PETALS[i % PETALS.length], s: r(.7, 1.3) };
+    });
+    const rain = c.kind !== "all" ? [] : Array.from({ length: 70 }, (_, i) => ({
+      i: 100 + i, x: r(0, innerWidth), y: -24, ux: r(-40, 40), uy: r(innerHeight * .3, innerHeight * .5), dx: r(-120, 120), dy: innerHeight + 40,
+      t: r(2.2, 3.6), d: r(0, 1.2), rot: r(-720, 720), col: PETALS[i % PETALS.length], s: r(.8, 1.5) }));
+    return [...burst, ...rain];
+  }, [c.key]);
+  useEffect(() => { const t = setTimeout(onDone, c.kind === "all" ? 5200 : c.kind === "day" ? 3800 : 2400); return () => clearTimeout(t); }, [c.key]);
+  const [title, sub] = CHEER_TEXT[c.kind](c);
+  return (
+    <div className="cheer-layer" onClick={onDone} aria-live="polite">
+      {petals.map(p => <i key={p.i} className="petal" style={{ left: p.x, top: p.y, background: p.col, animationDuration: `${p.t}s`, animationDelay: `${p.d}s`,
+        ["--ux" as any]: `${p.ux}px`, ["--uy" as any]: `${p.uy}px`, ["--dx" as any]: `${p.dx}px`, ["--dy" as any]: `${p.dy}px`, ["--rot" as any]: `${p.rot}deg`, ["--s" as any]: p.s }} />)}
+      <div className={`cheer ${c.kind}`} role="status">
+        {c.kind !== "frog" && <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#flower" /></svg>}
+        <div><b>{title}</b><span>{sub}</span></div>
+      </div>
+    </div>);
+}
 
 function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void; open: string | null; setOpen: (id: string | null) => void }) {
   const firstOpen = d.frogs.find(f => f.status !== "done")?.id ?? null;
@@ -218,18 +255,35 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
     catch (e) { toast((e as Error).message, true); }
   };
   const doneCount = d.frogs.filter(f => f.status === "done").length;
+  // Celebrate any frog that turns done while Pond is open: a click here, the drawer, or /pond done from Claude.
+  const prev = useRef<{ day: string; done: Set<string> } | null>(null);
+  const [cheer, setCheer] = useState<Cheer | null>(null);
+  useEffect(() => {
+    const done = new Set(d.frogs.filter(f => f.status === "done").map(f => f.id));
+    const p = prev.current; prev.current = { day: d.today, done };
+    if (!p || p.day !== d.today) return;
+    const fresh = [...done].find(id => !p.done.has(id));
+    if (!fresh) return;
+    const kind = done.size === d.frogs.length ? "all" : p.done.size === 0 ? "day" : "frog";
+    const at = document.querySelector(`[data-frog="${fresh}"] .lilybtn`)?.getBoundingClientRect();
+    setCheer({ kind, left: d.frogs.length - done.size, streak: d.streak, key: Date.now(),
+      x: at ? at.left + at.width / 2 : innerWidth / 2, y: at ? at.top + at.height / 2 : 180 });
+  }, [d]);
   const label = { done: "Moved today", today: "Frog today", week: "Moved this week", idle: "No frog yet this week" };
   return (
     <>
       <div className="top">
         <div><h1>{d.weekday}</h1>
           <p className="where">{d.frogs.length ? `${doneCount} of ${d.frogs.length} frogs done.` : "No frogs set yet."} {d.openCount} open tasks.</p></div>
-        <div className="week" aria-label="Frog days this week">
-          {d.frogWeek.map(x => (
-            <div key={x.date} className={`day${x.today ? " is-today" : ""}`}>
-              <span className={`dot${x.won ? " won" : ""}${x.today ? " today" : ""}${x.weekend && !x.won ? " off" : ""}`} title={x.won ? "Frog day" : ""}>
-                <svg viewBox="0 0 100 100"><use href="#flower" /></svg></span>{x.label}
-            </div>))}
+        <div className="weekbox">
+          <div className="week" aria-label="Frog days this week">
+            {d.frogWeek.map(x => (
+              <div key={x.date} className={`day${x.today ? " is-today" : ""}`}>
+                <span className={`dot${x.won ? " won" : ""}${x.today ? " today" : ""}${x.weekend && !x.won ? " off" : ""}${x.future ? " fut" : ""}${x.today && x.won && cheer && cheer.kind !== "frog" ? " pop" : ""}`} title={x.won ? "Frog day" : ""}>
+                  <svg viewBox="0 0 100 100"><use href="#flower" /></svg></span>{x.label}
+              </div>))}
+          </div>
+          {d.streak > 0 && <p className="streak"><b>{d.streak}</b> frog day{d.streak > 1 ? "s" : ""} in a row</p>}
         </div>
       </div>
 
@@ -253,7 +307,7 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
             const isActive = t.id === active && t.status !== "done";
             const a = areaOf(d.areas, t.area);
             return (
-              <article key={t.id} className={`frog${isActive ? " active" : ""}${t.status === "done" ? " done" : ""}${open === t.id ? " opened" : ""}`}
+              <article key={t.id} data-frog={t.id} className={`frog${isActive ? " active" : ""}${t.status === "done" ? " done" : ""}${open === t.id ? " opened" : ""}`}
                 onClick={() => {
                   if (window.getSelection()?.toString()) return; // selecting text, not clicking
                   if (!isActive && t.status !== "done") { setActive(t.id); if (open) setOpen(t.id); return; }
@@ -289,6 +343,7 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
             try { await api(`/api/task/${open}/frog`, { body: { on } }); if (!on) setOpen(null); toast(on ? "Frog for today." : "Not a frog today."); reload(); }
             catch (e) { toast((e as Error).message, true); } }} /> : <Calendar d={d} />}
       </div>
+      {cheer && <Celebrate key={cheer.key} c={cheer} onDone={() => setCheer(null)} />}
     </>
   );
 }

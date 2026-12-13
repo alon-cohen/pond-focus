@@ -35,7 +35,8 @@ A day counts when at least one frog is done. Not all three. One.
 
 <img src="docs/frog-row.png" width="360" alt="This week's frog row: a lily on each day with a frog done">
 
-The row at the top of Today shows this week. Each day with a frog done gets a lily.
+The row at the top of Today shows this week. Each day with a frog done gets a lily. Under it, your streak: frog days in a row.
+Closing a frog gets a small burst of petals. The first frog of the day wins the day, and the last one rains petals over the screen.
 On the All page, **Frog days** shows the last weeks, GitHub style: one frog makes a day count, more frogs make it deeper green.
 
 <img src="docs/grid-card.png" width="420" alt="The frog days grid">
