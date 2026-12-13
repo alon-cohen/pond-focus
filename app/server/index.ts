@@ -2,7 +2,7 @@
 import { watch, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import * as D from "./data";
-import { buildToday, buildAll, buildGrid } from "./views";
+import { buildToday, buildAll, buildGrid, searchTasks } from "./views";
 
 const APP = resolve(import.meta.dir, "..");
 const DATA = resolve(process.env.POND_DATA ?? join(APP, "../data"));
@@ -50,6 +50,7 @@ const server = Bun.serve({
       }
       if (p === "/api/today" && req.method === "GET") return json({ ...buildToday(DATA, INBOX, now()), dataDir: DATA });
       if (p === "/api/all" && req.method === "GET") return json(buildAll(DATA, now()));
+      if (p === "/api/search" && req.method === "GET") return json(searchTasks(DATA, (url.searchParams.get("q") ?? "").slice(0, 200)));
       if (p === "/api/grid" && req.method === "GET") return json(buildGrid(DATA, now()));
       if (p === "/api/inbox" && req.method === "GET") return json(D.readInbox(INBOX));
       if (p === "/api/inbox" && req.method === "POST") {

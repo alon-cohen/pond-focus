@@ -377,7 +377,7 @@ function Calendar({ d }: { d: TodayData }) {
 type AllData = { areas: Area[]; groups: { area: Area; open: Task[]; done: Task[] }[]; orphans: Task[]; rocks: Rock[]; frogs: string[]; maxFrogs: number };
 type Drop = { area: string; before: string | null } | null;
 const loadSet = (k: string) => { try { return new Set<string>(JSON.parse(localStorage.getItem(k) ?? "[]")); } catch { return new Set<string>(); } };
-function All({ reload: reloadToday }: { reload: () => void }) {
+function All({ reload: reloadToday, focus }: { reload: () => void; focus?: { id: string; key: number } | null }) {
   const [d, reload] = useLive<AllData>("/api/all");
   const [g] = useLive<{ cells: { date: string; done: number; weekend: boolean; future: boolean }[]; frogDaysThisMonth: number }>("/api/grid");
   const [open, setOpen] = useState<string | null>(null);
@@ -386,6 +386,15 @@ function All({ reload: reloadToday }: { reload: () => void }) {
   const [draft, setDraft] = useState("");
   const [drag, setDrag] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop>(null);
+  const fold = (id: string) => setClosed(c => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); localStorage.setItem("pond.closed", JSON.stringify([...n])); return n; });
+  // A task picked in search: open it, unfold its area, scroll to its row.
+  useEffect(() => {
+    if (!focus || !d) return;
+    setOpen(focus.id);
+    const area = d.groups.find(g => [...g.open, ...g.done].some(t => t.id === focus.id))?.area.id;
+    if (area && closed.has(area)) fold(area);
+    setTimeout(() => document.querySelector(`[data-row="${focus.id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  }, [focus?.key, !!d]);
   if (!d) return null;
   const refresh = () => { reload(); reloadToday(); };
   const toggle = async (t: Task) => {
@@ -396,7 +405,6 @@ function All({ reload: reloadToday }: { reload: () => void }) {
     try { await api(`/api/task/${id}/frog`, { body: { on } }); toast(on ? "Frog for today." : "Not a frog today."); refresh(); }
     catch (e) { toast((e as Error).message, true); }
   };
-  const fold = (id: string) => setClosed(c => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); localStorage.setItem("pond.closed", JSON.stringify([...n])); return n; });
   const add = async (area: string, title: string, due?: string) => {
     if (!title.trim()) { setAdding(null); return; }
     try { const t = await api<Task>("/api/task", { body: { title, area, due } }); setDraft(""); toast(due ? `Task added, due ${dueLabel(due)}.` : "Task added."); refresh(); setOpen(t.id); }
@@ -423,7 +431,7 @@ function All({ reload: reloadToday }: { reload: () => void }) {
     const live = t.status === "open";
     const next = list[i + 1]?.id ?? null;
     return (
-    <div key={t.id} draggable={live}
+    <div key={t.id} data-row={t.id} draggable={live}
       className={`row${t.status === "done" ? " done" : ""}${open === t.id ? " sel" : ""}${drag === t.id ? " dragging" : ""}${drop?.before === t.id ? " drop-before" : ""}`}
       onClick={() => setOpen(open === t.id ? null : t.id)}
       onDragStart={e => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); setDrag(t.id); }}
@@ -578,6 +586,48 @@ function Capture({ onClose, onAdded }: { onClose?: () => void; onAdded?: () => v
     </div>);
 }
 
+// ---------- search (⌘F) ----------
+type Hit = { id: string; title: string; area: string; status: Task["status"]; due?: string; done?: string; snippet: string };
+function Search({ areas, onPick, onClose }: { areas: Area[]; onPick: (id: string) => void; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Hit[] | null>(null);
+  const [sel, setSel] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!q.trim()) { setHits(null); return; }
+    const t = setTimeout(() => api<Hit[]>(`/api/search?q=${encodeURIComponent(q)}`).then(h => { setHits(h); setSel(0); }).catch(e => toast(e.message, true)), 120);
+    return () => clearTimeout(t);
+  }, [q]);
+  useEffect(() => { list.current?.querySelector(".sel")?.scrollIntoView({ block: "nearest" }); }, [sel]);
+  const key = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") onClose();
+    if (!hits?.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setSel(i => Math.min(i + 1, hits.length - 1)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setSel(i => Math.max(i - 1, 0)); }
+    if (e.key === "Enter") { e.preventDefault(); onPick(hits[sel].id); }
+  };
+  return (
+    <div className="qc-modal" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div className="qc-card search">
+        <div className="sr-box">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5l3.3 3.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={key} placeholder="Search all tasks" dir="auto" aria-label="Search all tasks" />
+          <small>↑↓ · Enter opens · Esc</small>
+        </div>
+        {hits && <div className="sr-list" ref={list} role="listbox">
+          {hits.length === 0 && <p className="sr-none">No task matches “{q}”.</p>}
+          {hits.map((h, i) => { const a = areaOf(areas, h.area); return (
+            <button key={h.id} role="option" aria-selected={i === sel} className={`sr-row${i === sel ? " sel" : ""}${h.status !== "open" ? " closed" : ""}`}
+              onMouseMove={() => setSel(i)} onClick={() => onPick(h.id)}>
+              <i style={{ background: a.colour }} />
+              <span className="sr-t" dir="auto">{h.title}{h.snippet && <small dir="auto">{h.snippet}</small>}</span>
+              <span className="sr-m">{h.status === "open" ? (h.due ? dueLabel(h.due) : a.name) : `${h.status}${h.done ? ` ${fmtDay(h.done)}` : ""}`}</span>
+            </button>); })}
+        </div>}
+      </div>
+    </div>);
+}
+
 // ---------- shell ----------
 const SCREENS = { "/": "today", "/all": "all", "/inbox": "inbox" } as const;
 function App() {
@@ -600,29 +650,39 @@ function Main() {
   useEffect(() => { const p = () => setPath(location.pathname in SCREENS ? location.pathname : "/"); addEventListener("popstate", p); return () => removeEventListener("popstate", p); }, []);
   const go = (p: string) => { history.pushState(null, "", p); setPath(p); setOpen(null); };
   const [cap, setCap] = useState(false);
+  const [find, setFind] = useState(false);
+  const [focus, setFocus] = useState<{ id: string; key: number } | null>(null);
+  const pick = (id: string) => { setFind(false); if (path !== "/all") { history.pushState(null, "", "/all"); setPath("/all"); } setOpen(null); setFocus({ id, key: Date.now() }); };
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setCap(true); } };
+    const k = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      if (e.key.toLowerCase() === "k") { e.preventDefault(); setFind(false); setCap(true); }
+      if (e.key.toLowerCase() === "f") { e.preventDefault(); setCap(false); setFind(true); }
+    };
     addEventListener("keydown", k); return () => removeEventListener("keydown", k);
   }, []);
   return (
     <>
       <Defs />
       <header><div className="bar">
-        <div className="brand"><img src="/logo.svg" alt="" /><span>Pond</span></div>
+        <button className="brand" onClick={() => go("/")} aria-label="Pond, go to Today" title="Today"><img src="/logo.svg" alt="" /><span>Pond</span></button>
         <nav>
           <button aria-current={path === "/" ? "page" : undefined} onClick={() => go("/")}>Today</button>
           <button aria-current={path === "/all" ? "page" : undefined} onClick={() => go("/all")}>All</button>
           <button aria-current={path === "/inbox" ? "page" : undefined} onClick={() => go("/inbox")}>Inbox{d && d.inboxCount > 0 && <span className="count">{d.inboxCount}</span>}</button>
         </nav>
+        <button className="theme" onClick={() => setFind(true)} aria-label="Search all tasks" title="Search (⌘F)">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5l3.3 3.3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></button>
         <button className="theme" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Switch light or dark">{theme === "dark" ? "☀" : "☾"}</button>
       </div></header>
       <main>
         {err && <div className="stale">Pond can't read its files right now: {err}</div>}
         {path === "/" && d && <Today d={d} reload={reload} open={open} setOpen={setOpen} />}
-        {path === "/all" && <All reload={reload} />}
+        {path === "/all" && <All reload={reload} focus={focus} />}
         {path === "/inbox" && <Inbox reload={reload} />}
       </main>
       {cap && <div className="qc-modal" onMouseDown={e => e.target === e.currentTarget && setCap(false)}><div className="qc-card"><Capture onClose={() => setCap(false)} onAdded={reload} /></div></div>}
+      {find && <Search areas={d?.areas ?? []} onPick={pick} onClose={() => setFind(false)} />}
       {t && <div className={`toast${t.err ? " err" : ""}`} role="status">{t.msg}</div>}
     </>
   );

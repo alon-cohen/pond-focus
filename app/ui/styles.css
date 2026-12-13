@@ -339,3 +339,23 @@ html.capture-mode,html.capture-mode body{background:var(--surface);background-im
 .cheer.all span{font-size:15px}
 @keyframes cheerin{from{transform:translate(-50%,-14px) scale(.9);opacity:0}to{transform:translateX(-50%);opacity:1}}
 @media (prefers-reduced-motion:reduce){.cheer,.dot.pop{animation:none}}
+
+/* search (⌘F) */
+.qc-card.search{width:min(620px,92vw);overflow:hidden}
+.sr-box{display:flex;align-items:center;gap:10px;padding:14px 18px;color:var(--ink-3)}
+.sr-box svg{width:18px;height:18px;flex:none;color:var(--pad)}
+.sr-box input{flex:1;min-width:0;border:0;outline:none;background:none;color:var(--ink);font:500 18px "Funnel Sans"}
+.sr-box small{font-size:12px;white-space:nowrap}
+.sr-list{max-height:min(420px,55vh);overflow:auto;border-top:1px solid var(--line);padding:6px}
+.sr-none{padding:14px 12px;color:var(--ink-2);font-size:14px}
+.sr-row{display:grid;grid-template-columns:8px 1fr auto;gap:12px;align-items:center;width:100%;text-align:start;padding:9px 12px;border-radius:12px}
+.sr-row.sel{background:color-mix(in srgb,var(--pad) 13%,transparent)}
+.sr-row i{width:8px;height:8px;border-radius:50%}
+.sr-t{min-width:0;font-size:15px;color:var(--ink)}
+.sr-t small{display:block;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-m{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.sr-row.closed .sr-t{color:var(--ink-3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink-3) 50%,transparent)}
+.sr-row.closed .sr-t small{text-decoration:none}
+.brand{cursor:pointer;padding:0}
+.brand:hover img{transform:rotate(-8deg)}
+.brand img{transition:transform .2s}

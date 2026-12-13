@@ -105,3 +105,28 @@ export function buildGrid(dataDir: string, now: Date, weeks = 16) {
   const frogDaysThisMonth = cells.filter(c => c.date.startsWith(month) && c.done > 0).length;
   return { cells, frogDaysThisMonth };
 }
+
+/** Search every task. Each word must appear somewhere (title, id, waiting, prep, notes, where it stands).
+ *  Title hits first, then open before done; done and dropped tasks still show. */
+export function searchTasks(dataDir: string, q: string, limit = 30) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const rank = { open: 0, done: 1, dropped: 2 } as const;
+  const hits = [];
+  for (const t of D.readTasks(dataDir)) {
+    const title = `${t.title} ${t.id} ${t.waiting?.who ?? ""}`.toLowerCase();
+    const body = `${t.stands}\n${t.prep}\n${t.notes}`;
+    const low = body.toLowerCase();
+    if (!words.every(w => title.includes(w) || low.includes(w))) continue;
+    const inTitle = words.filter(w => title.includes(w)).length;
+    let snippet = "";
+    const miss = words.find(w => !title.includes(w));
+    if (miss) {
+      const i = low.indexOf(miss);
+      snippet = (i > 30 ? "…" : "") + body.slice(Math.max(0, i - 30), i + 60).replace(/\s+/g, " ").trim() + (i + 60 < body.length ? "…" : "");
+    }
+    hits.push({ id: t.id, title: t.title, area: t.area, status: t.status, due: t.due, done: t.done, snippet,
+      score: (words.length - inTitle) * 10 + rank[t.status] * 3 });
+  }
+  return hits.sort((a, b) => a.score - b.score || (b.done ?? b.id).localeCompare(a.done ?? a.id)).slice(0, limit).map(({ score, ...h }) => h);
+}

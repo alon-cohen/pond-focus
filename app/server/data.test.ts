@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import * as D from "./data";
-import { buildToday, buildAll, buildGrid } from "./views";
+import { buildToday, buildAll, buildGrid, searchTasks } from "./views";
 
 let data = "", inbox = "";
 const NOW = new Date(2026, 11, 9, 11, 40); // Wed 9 Dec 2026, 11:40
@@ -79,6 +79,15 @@ test("streak: frog days in a row, weekends skip", () => {
   expect(buildToday(data, inbox, thu).streak).toBe(1);             // Thu not won yet: runs to Wed
   const sun = new Date(2026, 11, 13, 9, 0);
   expect(buildToday(data, inbox, sun).streak).toBe(0);             // Thu missed, Fri and Sat skip
+});
+
+test("search: every word must match, title hits first, notes searched too", () => {
+  expect(searchTasks(data, "noa")[0].id).toBe("T-2026-0001");
+  expect(searchTasks(data, "NOA portal").map(h => h.id)).toContain("T-2026-0001");
+  expect(searchTasks(data, "lantern")[0]).toMatchObject({ id: "T-2026-0002" });
+  expect(searchTasks(data, "lantern")[0].snippet.toLowerCase()).toContain("lantern");
+  expect(searchTasks(data, "noa zzzz")).toEqual([]);
+  expect(searchTasks(data, "  ")).toEqual([]);
 });
 
 test("notes append under ## Notes", () => {
