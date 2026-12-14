@@ -359,3 +359,20 @@ html.capture-mode,html.capture-mode body{background:var(--surface);background-im
 .brand{cursor:pointer;padding:0}
 .brand:hover img{transform:rotate(-8deg)}
 .brand img{transition:transform .2s}
+
+/* links inside task text */
+a.lnk{color:var(--olive);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere;word-break:break-word;cursor:pointer}
+a.lnk:hover{color:var(--olive-d);text-decoration-thickness:2px}
+[data-theme="dark"] a.lnk{color:#9CCB8F}
+[data-theme="dark"] a.lnk:hover{color:#BFE0B5}
+
+/* All tab: bands, new tasks, pins, folded done line */
+.band{display:flex;align-items:center;gap:8px;margin:12px 0 6px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.band::after{content:"";flex:1;height:1px;background:var(--line)}
+.band.soon{color:var(--warn)}
+.fresh{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--pad);margin:0 8px 2px 0;vertical-align:middle;box-shadow:0 0 0 3px var(--pad-soft)}
+.pinned{font-size:11px;margin-left:6px;opacity:.7}
+.donebar{display:inline-flex;align-items:center;gap:6px;margin:4px 0 6px 6px;padding:3px 6px;border-radius:8px;font-size:13px;color:var(--ink-3)}
+.donebar:hover{color:var(--ink-2)}
+.donebar .chev{display:inline-block;transition:transform .15s}
+.donebar .chev.down{transform:rotate(90deg)}

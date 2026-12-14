@@ -5,6 +5,7 @@ import { findDate, stripDate, dueLabel, ignoreKey, shiftIgnored, type DateHit } 
 type Task = {
   id: string; title: string; area: string; rock?: string; status: "open" | "done" | "dropped";
   due?: string; waiting?: { who: string; by?: string }; created?: string; done?: string; source?: string; order?: number;
+  pin?: string; band?: "soon" | "undated" | "later";
   stands: string; prep: string; notes: string; log: string[];
 };
 type Area = { id: string; name: string; emoji: string; colour: string; status: string };
@@ -24,7 +25,41 @@ let dataDir = "data";
 const claudePrompt = (t: Task) =>
   `Pond task ${t.id}: "${t.title}". Read ${dataDir}/tasks/${t.id}.md, use its Prep, and do it with me. Draft only, I send.`;
 
-let toastSet: (t: { msg: string; err?: boolean } | null) => void = () => {};
+/** Text with clickable links: bare URLs, www. addresses and markdown [label](url).
+ *  Clicks don't reach the row or card underneath. The Mac app opens them in the browser. */
+const LINK_RE = /\[([^\]\n]+)\]\(((?:https?|file):\/\/[^\s)]+)\)|\b((?:https?:\/\/|file:\/\/|www\.)[^\s<>"'`]+)/gi;
+/** Local files: the browser won't follow file:// from a web page, so ask the Pond server to open it on the Mac. */
+async function openFile(href: string) {
+  try { await api("/api/open", { body: { path: decodeURIComponent(new URL(href).pathname) } }); toast("Opening on the Mac."); }
+  catch (e) { toast((e as Error).message, true); }
+}
+function Linkify({ text }: { text?: string }) {
+  if (!text) return null;
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(LINK_RE)) {
+    let label = m[1], url = m[2] ?? m[3], end = m.index! + m[0].length;
+    if (!m[2]) { // bare URL: leave trailing punctuation and an unmatched ")" outside the link
+      const trim = (n: number) => { url = url.slice(0, -n); end -= n; };
+      for (;;) {
+        const p = url.match(/[.,;:!?'"”’]+$/)?.[0];
+        if (p) { trim(p.length); continue; }
+        if (url.endsWith(")") && (url.match(/\)/g)!.length > (url.match(/\(/g)?.length ?? 0))) { trim(1); continue; }
+        break;
+      }
+      label = url.startsWith("file:") ? decodeURIComponent(url.split("/").pop() || url) : url;
+    }
+    if (m.index! > last) out.push(text.slice(last, m.index));
+    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    out.push(<a key={m.index} href={href} target="_blank" rel="noopener noreferrer" className="lnk" dir="auto"
+      onClick={e => { e.stopPropagation(); if (href.startsWith("file:")) { e.preventDefault(); openFile(href); } }} onMouseDown={e => e.stopPropagation()} draggable={false}>{label}</a>);
+    last = end;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+let toastSet:(t: { msg: string; err?: boolean } | null) => void = () => {};
 function toast(msg: string, err = false) { toastSet({ msg, err }); setTimeout(() => toastSet(null), 2600); }
 async function copy(text: string, what: string) {
   try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); return; } catch {}
@@ -185,14 +220,14 @@ function Drawer({ id, areas, rocks, onClose, onChange, isFrog, onFrog }: { id: s
         {onFrog && t.status === "open" && <button className={`btn ghost${isFrog ? " on" : ""}`} onClick={() => onFrog(!isFrog)}>{isFrog ? "🐸 Frog today ✓" : "🐸 Make it a frog"}</button>}
         <button className="btn ghost" onClick={() => copy(claudePrompt(t), "Prompt for Claude")}>Do it with Claude</button>
       </div>
-      {t.stands && <><h4>Where it stands</h4><p className="prep">{t.stands}</p></>}
-      {t.prep && <><h4>Prep</h4><p className="prep">{t.prep}</p></>}
+      {t.stands && <><h4>Where it stands</h4><p className="prep"><Linkify text={t.stands} /></p></>}
+      {t.prep && <><h4>Prep</h4><p className="prep"><Linkify text={t.prep} /></p></>}
       <h4>Notes</h4>
-      {t.notes && <p className="prep">{t.notes}</p>}
+      {t.notes && <p className="prep"><Linkify text={t.notes} /></p>}
       <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Context, what happened, what's next" dir="auto" />
       <div className="acts" style={{ display: "flex" }}><button className="btn ghost" onClick={save} disabled={!note.trim()}>Save note</button></div>
       {t.log.length > 0 && <><h4>History</h4><ul className="hist">{t.log.slice(-6).reverse().map((l, i) => {
-        const [d, ...rest] = l.split(": "); return <li key={i}><time>{d.slice(5)}</time><span>{rest.join(": ")}</span></li>;
+        const [d, ...rest] = l.split(": "); return <li key={i}><time>{d.slice(5)}</time><span><Linkify text={rest.join(": ")} /></span></li>;
       })}</ul></>}
       <p className="where" style={{ fontSize: 12, marginTop: 14 }}>{t.status}{t.done ? ` ${fmtDay(t.done)}` : ""} · created {fmtDay(t.created)} · {t.id}</p>
     </aside>
@@ -292,14 +327,14 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
         <div className="rocks">{d.rocks.map(r => {
           const a = areaOf(d.areas, r.area);
           return <div key={r.id} className={`rock ${r.state === "idle" ? "idle" : ""}`} style={{ ["--c" as any]: a.colour }}>
-            <div className="a">{a.emoji} {a.name}</div><div className="t">{r.title}</div><div className="f">{label[r.state]}</div></div>;
+            <div className="a">{a.emoji} {a.name}</div><div className="t"><Linkify text={r.title} /></div><div className="f">{label[r.state]}</div></div>;
         })}</div></>
         : <div className="rocks-h"><h2>No Rocks this week</h2><span>Run /pond weekly in Claude to pick 3 to 5.</span></div>}
 
       <div className={`grid${open ? " open" : ""}`}>
         <section>
           {d.waiting.map(w => (
-            <div className="waiting" key={w.id}><p><strong>{w.who} is waiting</strong> on “{w.title}”{w.by ? `, by ${fmtDay(w.by)}` : ""}.</p>
+            <div className="waiting" key={w.id}><p><strong>{w.who} is waiting</strong> on “<Linkify text={w.title} />”{w.by ? `, by ${fmtDay(w.by)}` : ""}.</p>
               <button onClick={() => setOpen(open === w.id ? null : w.id)}>{open === w.id ? "Close" : "Open"}</button></div>))}
           <div className="frogs-h"><h2>Today's frogs</h2></div>
           {!d.hasDay && <div className="empty"><b>No plan for today yet.</b><br />Run <code>/pond start</code> in Claude. Pond updates by itself.</div>}
@@ -317,13 +352,13 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
                   onClick={e => { e.stopPropagation(); toggle(t); }}><Lily /></button>
                 <div>
                   <Tag a={a} />
-                  <h3>{t.title}</h3>
+                  <h3><Linkify text={t.title} /></h3>
                   <div className="why">
                     {t.rock && <span>Moves <b>{t.rock}</b></span>}
                     {t.due && <span>Due <b>{fmtDay(t.due)}</b></span>}
                     {t.waiting && <span><b>{t.waiting.who}</b> is waiting</span>}
                   </div>
-                  {t.prep && <div className="pack"><div className="pack-h"><span>Ready for you</span></div><p>{t.prep}</p></div>}
+                  {t.prep && <div className="pack"><div className="pack-h"><span>Ready for you</span></div><p><Linkify text={t.prep} /></p></div>}
                   <div className="acts" onClick={e => e.stopPropagation()}>
                     <button className="btn do" onClick={() => copy(claudePrompt(t), "Prompt for Claude")}>Do it with Claude</button>
                     {t.prep && <button className="btn ghost" onClick={() => copy(t.prep.replace(/^.*draft.*:\s*\n/i, ""), "Prep")}>Copy prep</button>}
@@ -365,7 +400,7 @@ function Calendar({ d }: { d: TodayData }) {
           <React.Fragment key={i}>
             {i === nowAt && e.start > now && <div className="nowline"><i />{now}</div>}
             <div className={`ev${endOf(e) <= now ? " past" : ""}${e.start <= now && endOf(e) > now ? " cur" : ""}`}>
-              <time>{e.start}</time><div className={cls[e.type]}>{icon[e.type]} {e.title}<small>{e.start}–{e.end}</small></div></div>
+              <time>{e.start}</time><div className={cls[e.type]}>{icon[e.type]} <Linkify text={e.title} /><small>{e.start}–{e.end}</small></div></div>
           </React.Fragment>))}
           {nowAt === d.calendar.length && <div className="nowline"><i />{now}</div>}
         </div>}
@@ -376,12 +411,15 @@ function Calendar({ d }: { d: TodayData }) {
 // ---------- All ----------
 type AllData = { areas: Area[]; groups: { area: Area; open: Task[]; done: Task[] }[]; orphans: Task[]; rocks: Rock[]; frogs: string[]; maxFrogs: number };
 type Drop = { area: string; before: string | null } | null;
+const BAND_NAME = { soon: "Soon", undated: "Undated · your order", later: "Later" };
 const loadSet = (k: string) => { try { return new Set<string>(JSON.parse(localStorage.getItem(k) ?? "[]")); } catch { return new Set<string>(); } };
 function All({ reload: reloadToday, focus }: { reload: () => void; focus?: { id: string; key: number } | null }) {
   const [d, reload] = useLive<AllData>("/api/all");
   const [g] = useLive<{ cells: { date: string; done: number; weekend: boolean; future: boolean }[]; frogDaysThisMonth: number }>("/api/grid");
   const [open, setOpen] = useState<string | null>(null);
   const [closed, setClosed] = useState<Set<string>>(() => loadSet("pond.closed"));
+  const [doneOpen, setDoneOpen] = useState<Set<string>>(() => loadSet("pond.doneOpen"));
+  const foldDone = (id: string) => setDoneOpen(c => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); localStorage.setItem("pond.doneOpen", JSON.stringify([...n])); return n; });
   const [adding, setAdding] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [drag, setDrag] = useState<string | null>(null);
@@ -393,6 +431,7 @@ function All({ reload: reloadToday, focus }: { reload: () => void; focus?: { id:
     setOpen(focus.id);
     const area = d.groups.find(g => [...g.open, ...g.done].some(t => t.id === focus.id))?.area.id;
     if (area && closed.has(area)) fold(area);
+    if (area && d.groups.find(g => g.area.id === area)!.done.some(t => t.id === focus.id) && !doneOpen.has(area)) foldDone(area);
     setTimeout(() => document.querySelector(`[data-row="${focus.id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
   }, [focus?.key, !!d]);
   if (!d) return null;
@@ -442,7 +481,8 @@ function All({ reload: reloadToday, focus }: { reload: () => void; focus?: { id:
       } : undefined}
       onDrop={live ? doDrop : undefined}>
       <button onClick={e => { e.stopPropagation(); toggle(t); }} aria-label={t.status === "done" ? "Mark open" : "Mark done"}><Check on={t.status === "done"} /></button>
-      <div className="t" dir="auto">{t.title}{t.rock && <small>{t.rock}</small>}</div>
+      <div className="t" dir="auto">{live && t.order === undefined && <i className="fresh" title="New, not placed yet" />}<Linkify text={t.title} />
+        {t.pin && live && <span className="pinned" title="Placed by you. A new due date puts it back in its automatic spot.">📌</span>}{t.rock && <small>{t.rock}</small>}</div>
       <span>{t.waiting ? <span className="chip w">{t.waiting.who} waiting</span> : t.due ? <span className="chip">{dueLabel(t.due)}</span> : null}</span>
       {live ? <button className={`frogbtn${isFrog(t.id) ? " on" : ""}`} title={isFrog(t.id) ? "A frog today. Click to take it off." : "Make it a frog for today"}
         aria-label={isFrog(t.id) ? "Not a frog today" : "Make it a frog today"} aria-pressed={isFrog(t.id)}
@@ -468,14 +508,19 @@ function All({ reload: reloadToday, focus }: { reload: () => void; focus?: { id:
               <span className={`chev${shut ? "" : " down"}`}>›</span><span style={{ color: area.colour }}>●</span>{area.emoji} {area.name}<small>{o.length} open</small></h2>
             {!shut && <>
               {o.length === 0 && <p className="where">Nothing open.</p>}
-              {o.map((t, i) => row(t, i, o))}
+              {o.map((t, i) => {
+                const label = new Set(o.map(x => x.band)).size > 1 && t.band && t.band !== o[i - 1]?.band;
+                return <React.Fragment key={t.id}>{label && <div className={`band ${t.band}`}>{BAND_NAME[t.band!]}</div>}{row(t, i, o)}</React.Fragment>;
+              })}
               {adding === area.id ?
                 <form className="addrow" onSubmit={e => e.preventDefault()}>
                   <TitleInput autoFocus value={draft} onChange={setDraft} placeholder="New task. Try “call Dana tom”"
                     onCommit={(title, due) => add(area.id, title, due)} onCancel={() => { setAdding(null); setDraft(""); }} />
                 </form> :
                 <button className="addbtn" onClick={() => { setAdding(area.id); setDraft(""); }}>+ Add task</button>}
-              {done.map((t, i) => row(t, i, done))}
+              {done.length > 0 && <button className="donebar" onClick={() => foldDone(area.id)} aria-expanded={doneOpen.has(area.id)}>
+                ✓ {done.length} done <span className={`chev${doneOpen.has(area.id) ? " down" : ""}`}>›</span></button>}
+              {doneOpen.has(area.id) && done.map((t, i) => row(t, i, done))}
             </>}
           </div>); })}
         {d.orphans.length > 0 && <div><h2>No known area<small>fix the area in the file</small></h2>{d.orphans.map((t, i) => row(t, i, d.orphans))}</div>}
@@ -551,7 +596,7 @@ function Inbox({ reload: reloadToday }: { reload: () => void }) {
       {items?.length === 0 && <div className="empty">Inbox is empty.</div>}
       {items?.map(i => (
         <div className="row" key={i.file} style={{ gridTemplateColumns: "1fr auto auto" }}>
-          <div className="t" dir="auto">{i.what}<small>{i.file}</small></div>
+          <div className="t" dir="auto"><Linkify text={i.what} /><small>{i.file}</small></div>
           <span>{i.due && <span className="chip">{dueLabel(i.due)}</span>} {i.suggested && i.suggested !== "?" ? <span className="chip">{i.suggested}</span> : null}</span>
           <ConfirmBtn className="x" label="Delete" sure="Delete?" onConfirm={() => remove(i.file)} />
         </div>))}

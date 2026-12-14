@@ -1,12 +1,15 @@
 // Pond server: local only (127.0.0.1). Serves the UI and a small JSON API over the files.
-import { watch, existsSync } from "node:fs";
-import { resolve, join } from "node:path";
+import { watch, existsSync, realpathSync, statSync } from "node:fs";
+import { resolve, join, extname } from "node:path";
+import { homedir } from "node:os";
 import * as D from "./data";
 import { buildToday, buildAll, buildGrid, searchTasks } from "./views";
 
 const APP = resolve(import.meta.dir, "..");
 const DATA = resolve(process.env.POND_DATA ?? join(APP, "../data"));
 const INBOX = resolve(process.env.POND_INBOX ?? join(DATA, "inbox"));
+const HOME = realpathSync(homedir());
+const OPENABLE = new Set("html htm pdf md txt csv json png jpg jpeg gif svg webp heic mp4 mov m4a mp3 xlsx xls docx doc pptx key numbers pages".split(" "));
 const PORT = Number(process.env.POND_PORT ?? 4800);
 // POND_NOW pins the clock (demo and tests), e.g. 2026-12-09T11:40
 const now = () => (process.env.POND_NOW ? new Date(process.env.POND_NOW) : new Date());
@@ -76,6 +79,19 @@ const server = Bun.serve({
         const used = D.areasInUse(DATA, areas.map((a: any) => a.id));
         if (used.length) return bad(`${used.map(u => `${u.id} has ${u.count} task${u.count > 1 ? "s" : ""}`).join(", ")}. Archive it instead, so those tasks keep their home.`, 409);
         D.writeAreas(DATA, areas.map((a: any) => ({ id: a.id, name: a.name.trim(), emoji: (a.emoji || "•").trim(), colour: a.colour, status: a.status })));
+        return json({ ok: true });
+      }
+      // A file:// link in a task. Browsers won't open those from a web page, so the Mac opens it.
+      // Only documents and folders inside your home folder; never apps or scripts.
+      if (p === "/api/open" && req.method === "POST") {
+        const { path } = await body(req);
+        if (typeof path !== "string" || !path.startsWith("/")) return bad("Not a file path.");
+        let real: string;
+        try { real = realpathSync(path); } catch { return bad("That file is not there.", 404); }
+        if (!real.startsWith(HOME + "/")) return bad("Pond only opens files inside your home folder.", 403);
+        const ext = extname(real).slice(1).toLowerCase();
+        if (!statSync(real).isDirectory() && !OPENABLE.has(ext)) return bad(`Pond doesn't open .${ext || "?"} files. Open it from Finder.`, 403);
+        Bun.spawn(["/usr/bin/open", real]);
         return json({ ok: true });
       }
       if (p === "/api/usage" && req.method === "POST") { const { screen } = await body(req); D.logUsage(DATA, String(screen), now()); return json({ ok: true }); }

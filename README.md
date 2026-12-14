@@ -43,6 +43,17 @@ On the All page, **Frog days** shows the last weeks, GitHub style: one frog make
 
 Days off and time away stay grey. They never break the chain, and Pond never nags you about a missed day. The point is to come back tomorrow, not to feel bad about yesterday.
 
+## The All page sorts itself
+
+Each area shows three bands, so you rarely need to drag:
+- **Soon**: due in the next 7 days, or late. Sorted by date.
+- **Undated**: your own drag order. New tasks land on top with a green dot until you place them.
+- **Later**: due after that. Sorted by date, and each task moves up to Soon by itself as its day comes close.
+
+Drag a dated task and it stays where you put it (📌). Give it a new date and it goes back to its automatic spot.
+Done tasks fold into one small "✓ done" line per area.
+Links in tasks, notes and Rocks are clickable: web links open in your browser, `file://` links open the document on your Mac.
+
 ## Capture anything, from anywhere
 
 Press **⌃⌥P** in any app: a small box pops up, type one line, Enter. It lands in Pond's inbox. "call Dana tom" even gets tomorrow's date.

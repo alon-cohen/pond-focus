@@ -216,3 +216,38 @@ test("inbox item keeps a typed due date", () => {
   const f = D.addInbox(inbox, "Call the vet", NOW, "2026-12-13");
   expect(D.readInbox(inbox).find(i => i.file === f)!.due).toBe("2026-12-13");
 });
+
+test("All tab bands: soon by date, undated in the user's order with new ones on top, later by date; drags pin", () => {
+  const today = "2026-12-15";
+  const mk = (title: string, due?: string, created = "2026-12-10") => {
+    const id = D.createTask(data, title, "bands", created, due); return id;
+  };
+  const later = mk("later", "2026-12-29"), soon2 = mk("soon2", "2026-12-19"), soon1 = mk("soon1", "2026-12-15");
+  const u1 = mk("u1"), u2 = mk("u2");
+  const ids = () => D.arrange(D.readTasks(data).filter(t => t.area === "bands" && t.status === "open"), today).map(t => t.id);
+  const band = (id: string) => D.bandOf(D.readTask(data, id)!, today);
+  // place the undated ones, then a new task lands on top of them
+  D.moveTask(data, u2, "bands", u1, today);
+  const fresh = mk("fresh", undefined, "2026-12-14");
+  expect(ids()).toEqual([soon1, soon2, fresh, u2, u1, later]);
+  expect(band(later)).toBe("later");
+  // later moves up to Soon on its own as the date comes close
+  expect(D.bandOf(D.readTask(data, later)!, "2026-12-22")).toBe("soon");
+  // drag the later task to the top of Soon: pinned there, keeps its real due
+  D.moveTask(data, later, "bands", soon1, today);
+  expect(ids()).toEqual([later, soon1, soon2, fresh, u2, u1]);
+  expect(D.readTask(data, later)!.pin).toBe("2026-12-15");
+  expect(D.readTask(data, later)!.due).toBe("2026-12-29");
+  // a new due date unpins it
+  D.editTask(data, later, { due: "2027-01-10" }, today);
+  expect(D.readTask(data, later)!.pin).toBeUndefined();
+  expect(ids().at(-1)).toBe(later);
+  // a dated task dropped among undated ones stays there
+  D.moveTask(data, soon2, "bands", u1, today);
+  expect(D.readTask(data, soon2)!.pin).toBe("undated");
+  expect(ids()).toEqual([soon1, fresh, u2, soon2, u1, later]);
+  // dropping an undated task into Soon pins it to its neighbour's date
+  D.moveTask(data, u1, "bands", soon1, today);
+  expect(band(u1)).toBe("soon");
+  expect(ids()[0]).toBe(u1);
+});

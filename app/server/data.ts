@@ -9,6 +9,8 @@ export type Area = { id: string; name: string; emoji: string; colour: string; st
 export type Task = {
   id: string; title: string; area: string; rock?: string; status: "open" | "done" | "dropped";
   due?: string; waiting?: { who: string; by?: string }; created?: string; done?: string; source?: string; order?: number;
+  /** Set when the user drags a task out of its automatic spot: a date it sorts as, or "undated". Cleared when the due changes. */
+  pin?: string;
   stands: string; prep: string; notes: string; log: string[];
 };
 export type Rock = { id: string; area: string; title: string };
@@ -97,6 +99,7 @@ export function readTask(dataDir: string, id: string): Task | null {
     status: (["open", "done", "dropped"].includes(fm.status) ? fm.status : "open"),
     due: str(fm.due), waiting: parseWaiting(fm.waiting), created: str(fm.created), done: str(fm.done), source: str(fm.source),
     order: Number.isFinite(Number(fm.order)) && fm.order !== undefined && fm.order !== "" ? Number(fm.order) : undefined,
+    pin: str(fm.pin),
     stands: s[""] ?? "", prep: s["Prep"] ?? "", notes: s["Notes"] ?? "",
     log: (s["Log"] ?? "").split("\n").map(l => l.replace(/^- /, "").trim()).filter(Boolean),
   };
@@ -122,6 +125,8 @@ export function editTask(dataDir: string, id: string, edit: TaskEdit, today: str
   const changes: Record<string, string> = {};
   for (const [k, v] of Object.entries(edit)) if (v !== undefined) changes[k] = v.trim();
   if (!Object.keys(changes).length) return;
+  // A new due date is new information: the task goes back to its automatic spot.
+  if (changes.due !== undefined && changes.due !== (before.due ?? "") && before.pin) changes.pin = "";
   let text = setFrontmatter(readFileSync(f, "utf8"), changes);
   const said = Object.entries(changes).filter(([k, v]) => String((before as any)[k] ?? "") !== v || k === "waiting")
     .map(([k, v]) => v ? `${k} → ${v}` : `${k} cleared`).join(", ");
@@ -184,19 +189,52 @@ export function addNote(dataDir: string, id: string, note: string, today: string
 /** Open tasks of an area in the user's order: tasks with an order first, then the rest by id. */
 export const byOrder = (a: Task, b: Task) =>
   (a.order ?? Infinity) - (b.order ?? Infinity) || a.id.localeCompare(b.id);
-/** Move a task to an area, before another task (or to the end). Renumbers that area 10, 20, 30... */
+
+/** The All tab shows each area in three bands: Soon (due within SOON_DAYS or late, by date),
+ *  Undated (the user's drag order, tasks never placed on top), Later (due after that, by date). */
+export type Band = "soon" | "undated" | "later";
+export const SOON_DAYS = 7;
+const RANK: Record<Band, number> = { soon: 0, undated: 1, later: 2 };
+const days = (from: string, to: string) => Math.round((parseIso(to).getTime() - parseIso(from).getTime()) / 864e5);
+/** The date a task sorts by: where the user pinned it, else its due. A pin of "undated" keeps it in the manual band. */
+const sortDate = (t: Task) => (t.pin === "undated" ? undefined : t.pin ?? t.due);
+export const bandOf = (t: Task, today: string): Band => {
+  const d = sortDate(t);
+  return !d ? "undated" : days(today, d) <= SOON_DAYS ? "soon" : "later";
+};
+export function arrange<T extends Task>(list: T[], today: string): (T & { band: Band })[] {
+  const placed = (t: Task) => (t.order === undefined ? 0 : 1);
+  return list.map(t => ({ ...t, band: bandOf(t, today) })).sort((a, b) =>
+    RANK[a.band] - RANK[b.band] ||
+    (a.band === "undated"
+      ? placed(a) - placed(b) || (placed(a) ? 0 : (b.created ?? "").localeCompare(a.created ?? "")) || byOrder(a, b)
+      : sortDate(a)!.localeCompare(sortDate(b)!) || byOrder(a, b)));
+}
+
+/** Drop a task before another task (or at the end of an area), moving it there if the area differs.
+ *  Undated tasks just take the new spot. A dated task, or a drop into a dated band, is pinned: it sorts as
+ *  its neighbour's date, so it stays where the user put it. Renumbers the area 10, 20, 30... in shown order. */
 export function moveTask(dataDir: string, id: string, area: string, before: string | null, today: string) {
   const t = readTask(dataDir, id);
   if (!t) throw new Error("No such task.");
   if (t.area !== area) editTask(dataDir, id, { area }, today);
-  const list = readTasks(dataDir).filter(x => x.area === area && x.status === "open" && x.id !== id).sort(byOrder);
-  const at = before ? list.findIndex(x => x.id === before) : -1;
-  list.splice(at < 0 ? list.length : at, 0, { ...t, area });
-  list.forEach((x, i) => {
+  const list = arrange(readTasks(dataDir).filter(x => x.area === area && x.status === "open" && x.id !== id), today);
+  let at = before ? list.findIndex(x => x.id === before) : -1;
+  if (at < 0) at = list.length;
+  const near = list[at] ?? list[at - 1];
+  const band: Band = near?.band ?? "undated";
+  // the neighbour in the same band whose date the task takes: the one it lands before, else the one above
+  const twin = list[at]?.band === band ? list[at] : list[at - 1];
+  const pin = band === "undated" ? (t.due ? "undated" : "") : (twin && sortDate(twin) !== t.due ? sortDate(twin)! : "");
+  const order = [...list.slice(0, at), { ...t, area }, ...list.slice(at)];
+  order.forEach((x, i) => {
     const n = (i + 1) * 10;
-    if (x.order === n && x.id !== id) return;
+    const changes: Record<string, string> = {};
+    if (x.order !== n) changes.order = String(n);
+    if (x.id === id && (t.pin ?? "") !== pin) changes.pin = pin;
+    if (!Object.keys(changes).length) return;
     const f = join(dataDir, "tasks", `${x.id}.md`);
-    writeFileSync(f, setFrontmatter(readFileSync(f, "utf8"), { order: String(n) }));
+    writeFileSync(f, setFrontmatter(readFileSync(f, "utf8"), changes));
   });
 }
 

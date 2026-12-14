@@ -78,7 +78,7 @@ export function buildAll(dataDir: string, now = new Date()) {
   const areas = D.readAreas(dataDir);
   const groups = areas.filter(a => a.status === "active").map(a => ({
     area: a,
-    open: tasks.filter(t => t.area === a.id && t.status === "open").sort(D.byOrder),
+    open: D.arrange(tasks.filter(t => t.area === a.id && t.status === "open"), D.iso(now)),
     done: tasks.filter(t => t.area === a.id && t.status === "done").sort((x, y) => (y.done ?? "").localeCompare(x.done ?? "")).slice(0, 5),
   }));
   const known = new Set(areas.map(a => a.id));
