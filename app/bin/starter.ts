@@ -42,7 +42,7 @@ writeFileSync(join(data, "weeks", `${isoWeek(now)}.md`), `# Week ${isoWeek(now)}
 - R3 [finance] This month's paperwork is with the accountant
 `);
 
-type T = { id: number; title: string; area: string; rock?: string; status?: string; due?: string; waiting?: string; done?: string; stands?: string; prep?: string };
+type T = { id: number; title: string; area: string; fresh?: boolean; rock?: string; status?: string; due?: string; waiting?: string; done?: string; stands?: string; prep?: string };
 const tasks: T[] = [
   // Tutorial: today's frogs. Doing them teaches the app.
   { id: 1, title: "Tick this frog: click the empty pad on its left", area: "life", rock: "R1",
@@ -66,7 +66,8 @@ const tasks: T[] = [
   { id: 7, title: "Send the Q1 plan draft to Dana", area: "work", rock: "R2", due: day(2), waiting: `Dana, ${day(3)}`,
     stands: "Sample. Dana is waiting on it, so Pond shows it in the Waiting flag.",
     prep: "Message draft:\nHi Dana, here is the Q1 plan draft. The open question is the hiring order. 15 minutes on Thursday?" },
-  { id: 8, title: "Book a 1:1 with the new team member", area: "work", stands: "Sample." },
+  { id: 8, title: "Book a 1:1 with the new team member", area: "work", fresh: true, stands: "Sample. The green dot means new: drag it where it belongs." },
+  { id: 14, title: "Prepare the Q2 kickoff", area: "work", due: day(20), stands: "Sample. Due later, so it waits under Later and moves up to Soon by itself." },
   { id: 9, title: "Send this month's receipts to the accountant", area: "finance", rock: "R3", due: day(4), stands: "Sample." },
   { id: 10, title: "Cancel the gym subscription nobody uses", area: "finance", stands: "Sample." },
   { id: 11, title: "Book a dentist check-up", area: "health", stands: "Sample." },
@@ -75,7 +76,7 @@ const tasks: T[] = [
 ];
 for (const t of tasks) {
   const fm = [`title: ${t.title}`, `area: ${t.area}`, t.rock && `rock: ${t.rock}`, `status: ${t.status ?? "open"}`,
-    t.due && `due: ${t.due}`, t.waiting && `waiting: ${t.waiting}`, `created: ${today}`, t.done && `done: ${t.done}`, "source: starter"].filter(Boolean).join("\n");
+    t.due && `due: ${t.due}`, t.waiting && `waiting: ${t.waiting}`, !t.fresh && !t.status && `order: ${t.id * 10}`, `created: ${today}`, t.done && `done: ${t.done}`, "source: starter"].filter(Boolean).join("\n");
   writeFileSync(join(data, "tasks", `${tid(t.id)}.md`),
     `---\n${fm}\n---\n${t.stands ?? ""}\n${t.prep ? `\n## Prep\n${t.prep}\n` : ""}\n## Log\n- ${today}: created (starter)\n${t.done ? `- ${t.done}: done\n` : ""}`);
 }
