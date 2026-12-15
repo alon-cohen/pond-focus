@@ -103,6 +103,11 @@ const server = Bun.serve({
         if (due !== undefined && due !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return bad("Due looks like 2026-12-31.");
         return json(D.readTask(DATA, D.createTask(DATA, title, area, D.iso(now()), due || undefined)));
       }
+      const rk = p.match(/^\/api\/rock\/(R\d+)\/done$/);
+      if (rk && req.method === "POST") {
+        const { done } = await body(req);
+        return D.setRockDone(DATA, D.isoWeek(now()), rk[1], !!done) ? json({ ok: true }) : bad("No such Rock this week.", 404);
+      }
       const m = p.match(/^\/api\/task\/([^/]+)(\/done|\/note|\/frog|\/move)?$/);
       if (m) {
         const id = m[1];

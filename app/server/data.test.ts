@@ -251,3 +251,13 @@ test("All tab bands: soon by date, undated in the user's order with new ones on 
   expect(band(u1)).toBe("soon");
   expect(ids()[0]).toBe(u1);
 });
+
+test("rock done marker", () => {
+  expect(D.readRocks(data, "2026-W50").every(r => !r.done)).toBe(true);
+  expect(D.setRockDone(data, "2026-W50", "R2", true)).toBe(true);
+  expect(readFileSync(join(data, "weeks", "2026-W50.md"), "utf8")).toContain("- [x] R2 [work] Company name, picked with Dana");
+  expect(buildToday(data, inbox, NOW).rocks.find(r => r.id === "R2")!.done).toBe(true);
+  D.setRockDone(data, "2026-W50", "R2", false);
+  expect(readFileSync(join(data, "weeks", "2026-W50.md"), "utf8")).toContain("- R2 [work] Company name");
+  expect(D.setRockDone(data, "2026-W50", "R9", true)).toBe(false);
+});

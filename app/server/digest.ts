@@ -30,7 +30,7 @@ export function buildDigest(dataDir: string, inboxDir: string, now: Date): strin
     for (const r of rocks) {
       const mine = tasks.filter(t => t.rock === r.id);
       const o = mine.filter(t => t.status === "open").length, d = mine.filter(t => t.status === "done").length;
-      out.push(`- ${r.id} [${r.area}] ${r.title} (${o} open, ${d} done)`);
+      out.push(`- ${r.id} [${r.area}] ${r.title} (${r.done ? "ROCK DONE, " : ""}${o} open, ${d} done)`);
     }
   }
 

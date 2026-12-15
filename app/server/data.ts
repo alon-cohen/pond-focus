@@ -13,7 +13,7 @@ export type Task = {
   pin?: string;
   stands: string; prep: string; notes: string; log: string[];
 };
-export type Rock = { id: string; area: string; title: string };
+export type Rock = { id: string; area: string; title: string; done: boolean };
 export type CalEvent = { start: string; end: string; type: "meeting" | "task" | "focus"; title: string };
 export type Day = { date: string; frogs: string[]; calendar: CalEvent[]; brief: string };
 export type InboxItem = { file: string; what: string; captured?: string; suggested?: string; due?: string };
@@ -267,8 +267,24 @@ export function readRocks(dataDir: string, week: string): Rock[] {
   const f = join(dataDir, "weeks", `${week}.md`);
   if (!existsSync(f)) return [];
   return (sections(readFileSync(f, "utf8"))["Rocks"] ?? "").split("\n")
-    .map(l => l.match(/^- (R\d+)\s+\[([^\]]+)\]\s+(.+)$/)).filter(Boolean)
-    .map(m => ({ id: m![1], area: m![2].trim(), title: m![3].trim() }));
+    .map(l => l.match(ROCK_LINE)).filter(Boolean)
+    .map(m => ({ id: m![2], area: m![3].trim(), title: m![4].trim(), done: !!m![1] }));
+}
+// "- R1 [area] outcome", done: "- [x] R1 [area] outcome".
+const ROCK_LINE = /^- (\[x\]\s+)?(R\d+)\s+\[([^\]]+)\]\s+(.+)$/i;
+/** Marks a Rock done or open in its week file. Only the "[x] " marker changes. */
+export function setRockDone(dataDir: string, week: string, id: string, done: boolean): boolean {
+  const f = join(dataDir, "weeks", `${week}.md`);
+  if (!existsSync(f)) return false;
+  let hit = false;
+  const out = readFileSync(f, "utf8").split("\n").map(l => {
+    const m = l.match(ROCK_LINE);
+    if (!m || m[2] !== id) return l;
+    hit = true;
+    return `- ${done ? "[x] " : ""}${m[2]} [${m[3]}] ${m[4]}`;
+  }).join("\n");
+  if (hit) writeFileSync(f, out);
+  return hit;
 }
 export function readDay(dataDir: string, date: string): Day | null {
   const f = join(dataDir, "days", `${date}.md`);

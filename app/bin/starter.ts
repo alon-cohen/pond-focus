@@ -29,17 +29,17 @@ A big project can get its own row while it runs, and is archived when it ends.
 | id | name | emoji | colour | status |
 |---|---|---|---|---|
 | work | Work | 💼 | #7A55C4 | active |
-| life | Life | 🏡 | #D9932E | active |
-| finance | Finance | 💰 | #2E6FA8 | active |
-| health | Health | 🌿 | #5FAE7E | active |
+| life | Life | 🏡 | #E0892F | active |
+| finance | Finance | 💰 | #3A9A4A | active |
+| health | Health | 🌿 | #D04848 | active |
 `);
 
 writeFileSync(join(data, "weeks", `${isoWeek(now)}.md`), `# Week ${isoWeek(now)}
 
 ## Rocks
-- R1 [life] Pond feels like mine: tried every screen, real tasks in, samples gone
-- R2 [work] The Q1 plan is agreed with Dana
-- R3 [finance] This month's paperwork is with the accountant
+- R1 [life] Pond feels like mine
+- R2 [work] Q1 plan agreed with Dana
+- [x] R3 [finance] Paperwork with the accountant
 `);
 
 type T = { id: number; title: string; area: string; fresh?: boolean; rock?: string; status?: string; due?: string; waiting?: string; done?: string; stands?: string; prep?: string };

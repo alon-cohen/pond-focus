@@ -26,7 +26,7 @@ Claude runs this, start to end, the first time Pond is opened. The user should f
 
 ## 4. Do it (no questions unless needed)
 
-**Areas.** Unticked areas: set `status: archived` in `data/areas.md` and drop their sample tasks. Added areas: new rows, pick an emoji and colour.
+**Areas.** Unticked areas: set `status: archived` in `data/areas.md` and drop their sample tasks. Added areas: new rows, pick an emoji and a colour that means something (money green, health red, a company in its brand colour).
 
 **Migration**, for each task app picked:
 - Use a connector if one is there (for example a Todoist connector). Else ask in one line for an export or a paste (Reminders: offer to read them with `osascript`).

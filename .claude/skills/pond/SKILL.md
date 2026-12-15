@@ -53,7 +53,7 @@ The prepared action: a draft message, the 3 steps, a list. Written by /pond star
 ```
 New id = the highest existing number + 1. Never reuse an id. Never delete a task file: `dropped` is the archive.
 
-**Week file:** `## Rocks` with 3 to 5 lines `- R1 [area] outcome`. **Day file:** `## Frogs` (up to 5 task ids, in order; propose 1 to 3, the user may add more in Pond), `## Calendar` (one line per event: `HH:MM-HH:MM type title`, type is meeting, task or focus), `## Brief` (the message the user saw), `## Done` (task ids with time).
+**Week file:** `## Rocks` with 3 to 5 lines `- R1 [area] outcome`. A done Rock: `- [x] R1 [area] outcome` (the check on its card in Pond writes the same). Rock text is a short outcome, at most 6 words, readable at a glance: "Q1 plan agreed", not "The Q1 plan is agreed with Dana, budget and dates included". Details go in the Rock's tasks. **Day file:** `## Frogs` (up to 5 task ids, in order; propose 1 to 3, the user may add more in Pond), `## Calendar` (one line per event: `HH:MM-HH:MM type title`, type is meeting, task or focus), `## Brief` (the message the user saw), `## Done` (task ids with time).
 
 **Who writes what.** You write weeks, days, and each task's Prep and where-it-stands. The user can also edit task fields, add tasks and notes, reorder (`order:`) and add or remove today's frogs in Pond. Respect `order:` when listing an area's tasks. Before writing a file, re-read it; if Pond changed it since, keep that change.
 
@@ -96,14 +96,14 @@ Anything the user says in chat outside a ritual ("add a task", "remind me to") t
 
 ## Done
 
-When the user says they finished something, or asks you to mark it: set `status: done` and `done:` the date, add a Log line, add it to today's `## Done`. If it was a frog, say how many frogs are left and name the next one. In Pond, the pad does the same.
+When the user says they finished something, or asks you to mark it: set `status: done` and `done:` the date, add a Log line, add it to today's `## Done`. If it was a frog, say how many frogs are left and name the next one. In Pond, the pad does the same. If that was the last open task of its Rock, ask in one line: "Is R2 done?" On yes, mark the Rock `[x]` in the week file.
 
 ## /pond weekly (once a week, or when asked)
 
 Run as a few batched rounds (multi-select pickers), not one question at a time:
 1. Sort the inbox (dump path). Then last week in one line of impact, read from the day files' Done lists. Rocks: done, carried or dropped.
 2. Open tasks older than 3 weeks, and any starter tasks: "select what to KEEP", the rest become `dropped`.
-3. This week's Rocks: propose 3 to 5 from open tasks and areas; the user picks. Write the week file. With a calendar, offer a block for each Rock this week, created on one yes.
+3. This week's Rocks: propose 3 to 5 from open tasks and areas, each at most 6 words; the user picks. Write the week file. With a calendar, offer a block for each Rock this week, created on one yes.
 4. Areas: a project big enough to become its own area, or an area to archive? Ask only if there is a real candidate.
 
 ## Dates

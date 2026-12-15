@@ -24,7 +24,7 @@ Say hi. Claude installs everything, asks a few quick questions and opens Pond at
 |---|---|---|
 | Inbox | Anything you captured, not sorted yet | You: ⌃⌥P from any app, ⌘K in Pond, or just tell Claude |
 | Tasks | Every open task, each in one area (Work, Life, Finance...) | Claude sorts the inbox into them |
-| Rocks | 3 to 5 outcomes for this week | You, with Claude, in `/pond weekly` |
+| Rocks | 3 to 5 short outcomes for this week. Tick one when it's done | You, with Claude, in `/pond weekly` |
 | Frogs | Up to 3 for today, mostly serving the Rocks | You, with Claude, in `/pond start` |
 
 <img src="docs/all.jpg" alt="The All page: tasks grouped by area, with the frog days grid">

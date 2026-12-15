@@ -169,7 +169,7 @@ function TitleInput({ value, onChange, onCommit, onCancel, placeholder, classNam
 }
 
 // ---------- details drawer ----------
-type Rock = { id: string; area: string; title: string };
+type Rock = { id: string; area: string; title: string; done?: boolean };
 function Drawer({ id, areas, rocks, onClose, onChange, isFrog, onFrog }: { id: string; areas: Area[]; rocks: Rock[]; onClose: () => void; onChange: () => void; isFrog?: boolean; onFrog?: (on: boolean) => void }) {
   const [t, setT] = useState<Task | null>(null);
   const [note, setNote] = useState("");
@@ -237,7 +237,7 @@ function Drawer({ id, areas, rocks, onClose, onChange, isFrog, onFrog }: { id: s
 // ---------- Today ----------
 type TodayData = {
   dataDir?: string; today: string; nowTime: string; weekday: string; areas: Area[]; hasDay: boolean;
-  rocks: { id: string; area: string; title: string; state: "done" | "today" | "week" | "idle"; frogsToday: number }[];
+  rocks: { id: string; area: string; title: string; done: boolean; state: "done" | "today" | "week" | "idle"; frogsToday: number }[];
   frogs: Task[]; calendar: { start: string; end: string; type: "meeting" | "task" | "focus"; title: string }[];
   waiting: { id: string; who: string; by?: string; title: string }[];
   frogWeek: { date: string; label: string; won: boolean; today: boolean; weekend: boolean; future: boolean }[];
@@ -305,6 +305,10 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
       x: at ? at.left + at.width / 2 : innerWidth / 2, y: at ? at.top + at.height / 2 : 180 });
   }, [d]);
   const label = { done: "Moved today", today: "Frog today", week: "Moved this week", idle: "No frog yet this week" };
+  const rockDone = async (id: string, done: boolean) => {
+    try { await api(`/api/rock/${id}/done`, { body: { done } }); toast(done ? `${id} done. Nice.` : `${id} open again.`); reload(); }
+    catch (e) { toast((e as Error).message, true); }
+  };
   return (
     <>
       <div className="top">
@@ -323,11 +327,13 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
       </div>
 
       {d.rocks.length > 0 ? <>
-        <div className="rocks-h"><h2>This week's Rocks</h2><span>{d.rocks.length} outcomes</span></div>
+        <div className="rocks-h"><h2>This week's Rocks</h2><span>{d.rocks.filter(r => r.done).length} of {d.rocks.length} done</span></div>
         <div className="rocks">{d.rocks.map(r => {
           const a = areaOf(d.areas, r.area);
-          return <div key={r.id} className={`rock ${r.state === "idle" ? "idle" : ""}`} style={{ ["--c" as any]: a.colour }}>
-            <div className="a">{a.emoji} {a.name}</div><div className="t"><Linkify text={r.title} /></div><div className="f">{label[r.state]}</div></div>;
+          return <div key={r.id} className={`rock${r.done ? " won" : r.state === "idle" ? " idle" : ""}`} style={{ ["--c" as any]: a.colour }} title={r.title}>
+            <button className="rk" onClick={() => rockDone(r.id, !r.done)} aria-label={r.done ? `Reopen ${r.id}` : `Mark ${r.id} done`}>{r.done ? "✓" : ""}</button>
+            <div className="a">{a.emoji} {a.name}</div><div className="t"><Linkify text={r.title} /></div>
+            <div className="f">{r.done ? "Done" : label[r.state]}</div></div>;
         })}</div></>
         : <div className="rocks-h"><h2>No Rocks this week</h2><span>Run /pond weekly in Claude to pick 3 to 5.</span></div>}
 
