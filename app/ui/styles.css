@@ -65,6 +65,10 @@ h1{font:600 clamp(34px,4.4vw,52px)/1 "Funnel Display";letter-spacing:-.025em}
 .rock.won .a,.rock.won .f{color:rgba(255,255,255,.8)}
 .rock.won .t{color:#fff}
 .rock.won .rk{border:1.5px solid #fff;background:rgba(255,255,255,.2)}
+.rock.pop{animation:rockpop .8s cubic-bezier(.2,1.5,.4,1)}
+.rock.pop .rk{animation:dotpop .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rockpop{0%{transform:scale(.94)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rock.pop,.rock.pop .rk{animation:none}}
 
 .grid{display:grid;grid-template-columns:1fr 340px;gap:36px;margin-top:28px}
 

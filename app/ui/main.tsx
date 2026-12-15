@@ -245,11 +245,12 @@ type TodayData = {
 };
 
 // ---------- celebration ----------
-type Cheer = { kind: "frog" | "day" | "all"; left: number; streak: number; x: number; y: number; key: number };
+type Cheer = { kind: "frog" | "day" | "all" | "rock"; left: number; streak: number; x: number; y: number; key: number; total?: number };
 const inARow = (n: number) => n > 1 ? `${n} frog days in a row.` : "The day counts.";
 const CHEER_TEXT = {
   frog: (c: Cheer) => ["Frog down.", `${c.left} to go.`],
   day: (c: Cheer) => ["Frog day won.", inARow(c.streak)],
+  rock: (c: Cheer) => [c.left === 0 ? "Every Rock done." : "Rock done.", c.left === 0 ? "What a week." : `${(c.total ?? 0) - c.left} of ${c.total} this week.`],
   all: (c: Cheer) => ["All frogs done.", `${c.streak > 1 ? `${c.streak} frog days in a row. ` : ""}The rest of the day is yours.`],
 };
 const PETALS = ["var(--bloom-core)", "var(--pad)", "var(--pad-2)", "#F4A7B9", "#FFFFFF", "var(--olive)"];
@@ -259,16 +260,16 @@ function Celebrate({ c, onDone }: { c: Cheer; onDone: () => void }) {
   const petals = useMemo(() => {
     if (calm) return [];
     const r = (a: number, b: number) => a + Math.random() * (b - a);
-    const burst = Array.from({ length: c.kind === "frog" ? 18 : 34 }, (_, i) => {
+    const burst = Array.from({ length: c.kind === "frog" ? 18 : c.kind === "rock" ? 40 : 34 }, (_, i) => {
       const ang = r(0, Math.PI * 2), dist = r(60, c.kind === "frog" ? 150 : 230);
       return { i, x: c.x, y: c.y, ux: Math.cos(ang) * dist, uy: Math.sin(ang) * dist - 60, dx: Math.cos(ang) * dist * 1.25, dy: r(120, 320), t: r(1.1, 1.8), d: 0, rot: r(-540, 540), col: PETALS[i % PETALS.length], s: r(.7, 1.3) };
     });
-    const rain = c.kind !== "all" ? [] : Array.from({ length: 70 }, (_, i) => ({
+    const rain = c.kind !== "all" && !(c.kind === "rock" && c.left === 0) ? [] : Array.from({ length: 70 }, (_, i) => ({
       i: 100 + i, x: r(0, innerWidth), y: -24, ux: r(-40, 40), uy: r(innerHeight * .3, innerHeight * .5), dx: r(-120, 120), dy: innerHeight + 40,
       t: r(2.2, 3.6), d: r(0, 1.2), rot: r(-720, 720), col: PETALS[i % PETALS.length], s: r(.8, 1.5) }));
     return [...burst, ...rain];
   }, [c.key]);
-  useEffect(() => { const t = setTimeout(onDone, c.kind === "all" ? 5200 : c.kind === "day" ? 3800 : 2400); return () => clearTimeout(t); }, [c.key]);
+  useEffect(() => { const t = setTimeout(onDone, c.kind === "all" ? 5200 : c.kind === "day" || c.kind === "rock" ? 3800 : 2400); return () => clearTimeout(t); }, [c.key]);
   const [title, sub] = CHEER_TEXT[c.kind](c);
   return (
     <div className="cheer-layer" onClick={onDone} aria-live="polite">
@@ -304,9 +305,23 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
     setCheer({ kind, left: d.frogs.length - done.size, streak: d.streak, key: Date.now(),
       x: at ? at.left + at.width / 2 : innerWidth / 2, y: at ? at.top + at.height / 2 : 180 });
   }, [d]);
+  // A Rock turning done (the check here or /pond done from Claude) gets its own burst from the card.
+  const prevRocks = useRef<{ week: string; done: Set<string> } | null>(null);
+  const [popRock, setPopRock] = useState<string | null>(null);
+  useEffect(() => {
+    const done = new Set(d.rocks.filter(r => r.done).map(r => r.id)), week = d.rocks.map(r => r.id + r.title).join();
+    const p = prevRocks.current; prevRocks.current = { week, done };
+    if (!p || p.week !== week) return;
+    const fresh = [...done].find(id => !p.done.has(id));
+    if (!fresh) return;
+    const at = document.querySelector(`[data-rock="${fresh}"] .rk`)?.getBoundingClientRect();
+    setPopRock(fresh); setTimeout(() => setPopRock(null), 900);
+    setCheer({ kind: "rock", left: d.rocks.length - done.size, total: d.rocks.length, streak: d.streak, key: Date.now(),
+      x: at ? at.left + at.width / 2 : innerWidth / 2, y: at ? at.top + at.height / 2 : 180 });
+  }, [d]);
   const label = { done: "Moved today", today: "Frog today", week: "Moved this week", idle: "No frog yet this week" };
   const rockDone = async (id: string, done: boolean) => {
-    try { await api(`/api/rock/${id}/done`, { body: { done } }); toast(done ? `${id} done. Nice.` : `${id} open again.`); reload(); }
+    try { await api(`/api/rock/${id}/done`, { body: { done } }); if (!done) toast(`${id} open again.`); reload(); }
     catch (e) { toast((e as Error).message, true); }
   };
   return (
@@ -330,7 +345,7 @@ function Today({ d, reload, open, setOpen }: { d: TodayData; reload: () => void;
         <div className="rocks-h"><h2>This week's Rocks</h2><span>{d.rocks.filter(r => r.done).length} of {d.rocks.length} done</span></div>
         <div className="rocks">{d.rocks.map(r => {
           const a = areaOf(d.areas, r.area);
-          return <div key={r.id} className={`rock${r.done ? " won" : r.state === "idle" ? " idle" : ""}`} style={{ ["--c" as any]: a.colour }} title={r.title}>
+          return <div key={r.id} data-rock={r.id} className={`rock${r.done ? " won" : r.state === "idle" ? " idle" : ""}${popRock === r.id ? " pop" : ""}`} style={{ ["--c" as any]: a.colour }} title={r.title}>
             <button className="rk" onClick={() => rockDone(r.id, !r.done)} aria-label={r.done ? `Reopen ${r.id}` : `Mark ${r.id} done`}>{r.done ? "✓" : ""}</button>
             <div className="a">{a.emoji} {a.name}</div><div className="t"><Linkify text={r.title} /></div>
             <div className="f">{r.done ? "Done" : label[r.state]}</div></div>;
