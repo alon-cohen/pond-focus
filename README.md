@@ -99,3 +99,4 @@ Pond starts with sample tasks. Today's 3 frogs are a short tutorial. Drop the sa
 - Run Pond at login, ⌃⌥P capture from any app, Pond in the Dock: `app/mac/install.sh`
 - WhatsApp reader (read only): offers tasks from what people ask you. `extras/whatsapp/install.sh`
 - Calendar: if Claude has a calendar connector, `/pond start` uses it.
+- iPhone widget: today's frogs and your next events on your Home Screen. Needs your data in Google Drive. [Set it up](docs/widget.md)
