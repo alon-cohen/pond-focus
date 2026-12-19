@@ -1,0 +1,45 @@
+{
+ "skill": "070e2f67.65a75929",
+ "harness": "1.1",
+ "name": "Pond Now",
+ "prompt": "An iPhone widget that reads today's plan from Pond in Google Drive (Google Drive connector), read only, never writing to Drive. One glance answers what to do now and what's next on the clock. Medium first: left the next open frog as hero with the other open frogs one line each (+N more), done frogs only as blooms in a header tally; right today's date and the next 2 events from the day file's calendar, with clash warnings. A promise that may slip today shows as one amber line, read only from the day file's Waiting section. All frogs done shows 'Pond is clear' with this week's day pads. Before the plan time on a work day: when Pond plans and the first Rock with no frog this week. Days off: the week's summary. Up to 5 frogs; status decides done or dropped (dropped hidden). Tapping the widget opens Claude. Tapping the main frog shows the next frog (widget view only). Tapping an event or the date opens Google Calendar, or nothing, per the setup block. Pond's own look: cream ground, notched lily pads, blooms, rounded type.",
+ "look": {
+  "level": 3,
+  "style": "Pond Now columns",
+  "idea": "What to do now and what's next on the clock",
+  "hero": "The next open frog with its numbered lily pad",
+  "archetype": "color-coded list",
+  "palette": "Pond cream ground, ink, pad green, bloom white and yellow, event blue and olive, warn orange",
+  "type": "rounded, 14 hero, 12 rows, 11 meta"
+ },
+ "hosts": [
+  "drive.google.com",
+  "calendar.google.com",
+  "www.google.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Drive",
+  "tools": [
+   "search_files",
+   "read_file_content"
+  ],
+  "reads": [
+   "read_file_content",
+   "search_files"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
